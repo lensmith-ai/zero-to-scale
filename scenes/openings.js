@@ -3,11 +3,15 @@
   'use strict';
   const { register, kit: K } = window.Scenes;
   const { C, F, rect, circ, ell, fillP, strokeP, pts } = K;
-  const paper = '#edc996';
+  // paper (the line colour) and dark (the ground the sky is cut into) follow the paint. They are set at the start of every build(), never once at load.
+  let paper = '#edc996';
   const stone = '#292731';
   const near = '#15171e';
   const gold = '#ffc454';
-  const dark = '#101218';
+  let dark = '#101218';
+  const setPaint = () => {
+    if (K.isDay()) { paper = K.dayNative('#4d3519'); dark = K.dayNative('#f6efdf'); } else { paper = '#edc996'; dark = '#101218'; }
+  };
 
   function lamp(x, y, s, sketch = false) {
     const top = fillP('M-17 -30L0 -40L17 -30L0 -20Z', gold);
@@ -34,8 +38,9 @@
   }
 
   function woodSun(x, y, r) {
-    let s = circ(x, y, r, C.a4) + circ(x, y, r * .86, C.a3)
-      + circ(x, y, r * .72, C.a2) + circ(x, y, r * .54, C.a1);
+    const D = K.sun || [C.a4, C.a3, C.a2, C.a1];
+    let s = circ(x, y, r, D[0]) + circ(x, y, r * .86, D[1])
+      + circ(x, y, r * .72, D[2]) + circ(x, y, r * .54, D[3]);
     for (const [dy, thick] of [[-.57, .026], [-.37, .016], [-.13, .02], [.32, .045], [.44, .024], [.66, .036], [.75, .016]]) {
       const span = r * Math.sqrt(1 - dy * dy);
       s += rect(x - span - .5, y + r * dy, span * 2 + 1, r * thick, dark, 'opacity=".57"');
@@ -66,7 +71,7 @@
       if (shape === 'folio') {
         const grid = [[-115, 25], [-19, -29], [102, -10], [125, 14], [34, 65]];
         s += plane(grid, '#624b33') + line(grid.concat([grid[0]]), .84);
-        s += ell(x, y - 3 * u, 83 * u, 31 * u, 'none', 'stroke="#edc996" stroke-width="1" stroke-dasharray="3 5" opacity=".75"');
+        s += ell(x, y - 3 * u, 83 * u, 31 * u, 'none', `stroke="${paper}" stroke-width="1" stroke-dasharray="3 5" opacity=".75"`);
         for (let i = -4; i <= 4; i += 1) s += line([[-84 + i * 13, 31 + i * 3], [18 + i * 13, -22 + i * 3]], .32);
         s += line([[-151, 20], [-112, -.6], [-107, 2], [-146, 24], [-151, 20]], .9);
       } else {
@@ -132,6 +137,7 @@
   }
 
   function build(id, cfg, w, h) {
+    setPaint();
     const wide = w >= 760;
     // Two compositions, not two crops of a square: leave the copy side of the panorama quiet.
     let u, y, grow = 0;
@@ -185,7 +191,7 @@
       const inset = wide ? 30 * u : 12, bottom = y + (id === 'end' ? 79 : 110) * u;
       const corners = [[inset, inset, 1, 1], [w - inset, inset, -1, 1], [inset, bottom, 1, -1], [w - inset, bottom, -1, -1]];
       corners.forEach(([a, b, sx, sy]) => { ink += strokeP(`M${F(a)} ${F(b + 13 * sy)}V${F(b)}H${F(a + 13 * sx)}`, paper, 1, 'opacity=".66"'); });
-      if (id === 'end') ink += rect(inset + 9, bottom - 17, 32, 7, 'none', 'stroke="#edc996" opacity=".45"');
+      if (id === 'end') ink += rect(inset + 9, bottom - 17, 32, 7, 'none', `stroke="${paper}" opacity=".45"`);
     }
     return { layers: [{ cls: 'opening-ink', inner: ink }], kind: 'opening' };
   }

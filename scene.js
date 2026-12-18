@@ -4,8 +4,23 @@
 (function (root) {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
+  /* Day paint. The page (theme.js) sets data-paint="day" on the html element when the light theme is on. The engine reads that
+     attribute EVERY time it builds a picture (isDay() below, never stored in a constant) and caches nothing across the two paints, so a
+     caller can set or remove the attribute and rebuild. With the attribute absent every function here returns exactly what it always did.
+     Day paint = the same scenes in day colours: sky, glow and sun have their own ramps below; every other colour a scene writes (about
+     400 literals) passes through dayColor() when the SVG is parsed: night greys and blues become warm taupe in the same order (far
+     lightest), warm shadow browns become pale lit tints, white and pale line work becomes ink, and the bright ambers stay. A scene
+     whose colours the map gets wrong is corrected in DAY_TUNE (per scene, keyed by figure id), applied by plate(). */
+  const isDay = () => typeof document !== 'undefined' && document.documentElement.getAttribute('data-paint') === 'day';
+  const INK = '#2a2117';
+  const DAY_PAPER = '#f5efe3';
+  const DAY_SKY = ['#eee7d6', '#f0e8d4', '#f2e8d1', '#f4e8cd', '#f5e7c8', '#f6e6c2', '#f7e4ba'];
+  const DAY_RING = ['#f4ead4', '#f5e8ce', '#f5e5c6', '#f6e2be', '#f6dfb5', '#f7dbab'];
+  const DAY_SUN = ['#f1b958', '#f5ab35', '#f9a626', '#ffa010']; // outer disc to core
+  const DAY_CLOUD = ['#fbf4e2', '#f8efda', '#f0bd62', '#e8cf9c']; // near lens, far lens, near underside, far underside
+  const DAY_NATIVE = new Set([DAY_PAPER, ...DAY_SKY, ...DAY_RING, ...DAY_SUN, ...DAY_CLOUD, INK]);
   const C = {
-    ground: '#0b0e13', n1: '#0e131b', n2: '#131a25', n3: '#1a2331',
+    get ground() { return isDay() ? DAY_PAPER : '#0b0e13'; }, n1: '#0e131b', n2: '#131a25', n3: '#1a2331',
     a1: '#ffb020', a2: '#e0901a', a3: '#a8650f', a4: '#5c3a12', a5: '#2a1c0c',
   };
   let uid = 0;
@@ -36,22 +51,24 @@
   function skyBands(w, hy, weights) {
     const tot = weights.reduce((a, b) => a + b, 0);
     let y = 0, s = '';
-    NIGHT.forEach((c, i) => {
+    (isDay() ? DAY_SKY : NIGHT).forEach((c, i) => {
       const hh = hy * weights[i] / tot;
       s += rect(0, y, w, hh + 1, c);
       y += hh;
     });
     return s;
   }
-  const RING = ['#14100b', '#19130a', '#1f160b', '#281b0c', '#33230d', '#432d10'];
+  const NIGHT_RING = ['#14100b', '#19130a', '#1f160b', '#281b0c', '#33230d', '#432d10'];
   const RING_K = [3.3, 2.75, 2.3, 1.9, 1.55, 1.25];
   function glow(cx, cy, r, squash, from) {
     let s = '';
+    const RING = isDay() ? DAY_RING : NIGHT_RING;
     for (let i = from || 0; i < RING.length; i += 1) s += ell(cx, cy, r * RING_K[i], r * RING_K[i] * squash, RING[i]);
     return s;
   }
   function sunDiscs(cx, cy, r, u, rings) {
-    let s = circ(cx, cy, r, C.a4) + circ(cx, cy, r * .78, C.a3) + circ(cx, cy, r * .62, C.a2) + circ(cx, cy, r * .46, C.a1);
+    const D = isDay() ? DAY_SUN : [C.a4, C.a3, C.a2, C.a1];
+    let s = circ(cx, cy, r, D[0]) + circ(cx, cy, r * .78, D[1]) + circ(cx, cy, r * .62, D[2]) + circ(cx, cy, r * .46, D[3]);
     if (rings !== false) {
       s += `<circle cx="${F(cx)}" cy="${F(cy)}" r="${F(r * 1.13)}" fill="none" stroke="${C.a2}" stroke-opacity=".55" stroke-width="${F(.9 * u)}"/>`;
       s += `<circle cx="${F(cx)}" cy="${F(cy)}" r="${F(r * 1.3)}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="${F(.8 * u)}" stroke-dasharray="${F(2 * u)} ${F(5 * u)}"/>`;
@@ -61,14 +78,15 @@
   /* long flat clouds lit from below by the sun */
   function streaks(R, w, hy, sx, sr, u, n, spread) {
     let s = '';
+    const day = isDay();
     for (let i = 0; i < n; i += 1) {
       const y = hy - sr * (.12 + R() * 1.25);
       const len = (46 + R() * 120) * u;
       const x = sx + (R() - .35) * spread - len / 2;
       const hh = (2 + R() * 3) * u;
       const near = Math.abs(x + len / 2 - sx) < sr * 2.2;
-      s += rect(x, y, len, hh, near ? C.a4 : C.a5, `rx="${F(hh / 2)}" opacity="${F(.55 + R() * .4)}"`);
-      s += rect(x + len * .12, y + hh * .8, len * .6, Math.max(.7, hh * .3), near ? C.a3 : C.a4, `rx=".5" opacity=".55"`);
+      s += rect(x, y, len, hh, day ? DAY_CLOUD[near ? 0 : 1] : near ? C.a4 : C.a5, `rx="${F(hh / 2)}" opacity="${F(.55 + R() * .4)}"`);
+      s += rect(x + len * .12, y + hh * .8, len * .6, Math.max(.7, hh * .3), day ? DAY_CLOUD[near ? 2 : 3] : near ? C.a3 : C.a4, `rx=".5" opacity=".55"`);
     }
     return s;
   }
@@ -81,6 +99,7 @@
       const s = (1.4 + R() * 2.3) * u;
       d += `M${F(x - s)} ${F(y)}H${F(x + s)}M${F(x)} ${F(y - s)}V${F(y + s)}`;
     }
+    if (isDay()) return ''; // no stars by day; the loop above still ran, so the random numbers every later layer draws are the same in both paints
     return strokeP(d, '#fff', .7 * Math.max(.8, u), 'stroke-opacity=".62"') + dots;
   }
   function birds(list, u, stroke) {
@@ -644,17 +663,95 @@
   function parse(str) {
     const doc = new DOMParser().parseFromString(str, 'image/svg+xml');
     const node = document.importNode(doc.documentElement, true);
-    /* the site's content policy refuses inline CSS attributes in markup: write data-css="name:value;name:value" and it is set here */
+    /* the markup strings carry no inline style attribute: write data-css="name:value;name:value" and it is set here with setProperty */
     const set = (el) => el.dataset.css.split(';').forEach((kv) => { const i = kv.indexOf(':'); if (i > 0) el.style.setProperty(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); });
     if (node.dataset && node.dataset.css) set(node);
     node.querySelectorAll('[data-css]').forEach(set);
     return node;
   }
+  /* ---------- day paint: colour map applied to a parsed picture (only when isDay()) ---------- */
+  const hexRgb = (h) => { const t = h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h; return [1, 3, 5].map((i) => parseInt(t.slice(i, i + 2), 16)); };
+  function toHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l];
+    const sat = d / (1 - Math.abs(2 * l - 1));
+    const h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, sat, l];
+  }
+  function fromHsl(h, sat, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  }
+  /* Piecewise-linear lookup: pts = [[x0, y0], [x1, y1], ...] with x ascending. */
+  const curveAt = (pts, x) => {
+    if (x <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i += 1) if (x <= pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]));
+    return pts[pts.length - 1][1];
+  };
+  // Night greys and blues (the structure of a scene: ground, hills, banks, shadows) to day lightness. Order is kept (far lightest, near
+  // darker, shadow darkest) but the range is wide: a day picture needs deep shadow and a mid-tone ground, not one pale wash.
+  const DAY_COOL = [[0, .13], [.03, .24], [.06, .36], [.10, .47], [.15, .58], [.22, .70], [.32, .82], [.45, .90]];
+  // Warm browns that were lit ground or dim glow at night: they stay warm and saturated and come up to a sunlit mid-tone.
+  const DAY_WARM = [[.04, .42], [.10, .54], [.16, .62], [.24, .70], [.30, .78]];
+  // Exact colours whose role is known across scenes (the amber ramp's dark ends are sun halo tones, not shadows).
+  const DAY_EXACT = { '#5c3a12': '#f1b958', '#2a1c0c': '#e9d6b6' };
+  /* returns { c: colour, ink: true when a light line became ink } or null to leave the colour alone */
+  function dayColor(v) {
+    let rgb;
+    const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(v);
+    if (m) rgb = [+m[1], +m[2], +m[3]];
+    else if (/^#[0-9a-f]{3}$|^#[0-9a-f]{6}$/i.test(v)) { const key = v.toLowerCase(); if (DAY_NATIVE.has(key)) return null; if (DAY_EXACT[key]) return { c: DAY_EXACT[key] }; rgb = hexRgb(v); }
+    else return null;
+    const [h, sat, l] = toHsl(...rgb);
+    const warm = h >= 8 && h <= 58 && sat >= .2;
+    if (l >= .8 && sat < .5) return { c: INK, ink: true };
+    if (warm && l < .3) return { c: fromHsl(h, Math.min(sat, .72) * .95, curveAt(DAY_WARM, l)) };
+    if (l < .45 && !(warm && l >= .3)) { const L = curveAt(DAY_COOL, l); return { c: fromHsl(32, L > .75 ? .22 : .3, L) }; }
+    if (warm) return null; // the bright ambers are the identity of the page: they stay
+    return { c: INK, ink: true };
+  }
+  function dayify(node, tune, layer) {
+    const map = tune && tune.map;
+    [node, ...node.querySelectorAll('*')].forEach((el) => {
+      ['fill', 'stroke', 'stop-color'].forEach((attr) => {
+        const v = el.getAttribute(attr);
+        if (!v || v === 'none') return;
+        const key = v.trim().toLowerCase();
+        // a tune key is a colour ('#0e131b') or a layer-qualified colour ('sky:#0e131b'; the layer is the plate layer's class, e.g. sky, land, sea)
+        const to = map && ((layer && map[layer + ':' + key]) || map[key]);
+        if (to) { el.setAttribute(attr, to); return; }
+        const out = dayColor(v.trim());
+        if (!out) return;
+        el.setAttribute(attr, out.c);
+        // line work that was light on night is ink on paper: a little stronger, so a hairline still reads
+        if (out.ink && attr === 'stroke') {
+          const o = el.getAttribute('stroke-opacity');
+          if (o !== null) el.setAttribute('stroke-opacity', String(Math.min(1, Number(o) * 1.7)));
+        }
+      });
+    });
+    return node;
+  }
+  /* per-scene corrections for day paint, keyed by figure id (filled in below as the pictures are graded) */
+  const DAY_TUNE = {
+    // wide composition: the night greys and the field all landed within one pale band; stratify them (sky pale, banks and land mid, field ochre, shadows deep)
+    // the sea behind the harbour is a flat night-blue rectangle; by day it is pale water, not a brown wall
+    harborrings: { map: { 'sky:#0e131b': '#d2c0a0', 'sea:#1a2331': '#c4ad8b', 'sea:#131a25': '#bba484', 'sea:#161e2b': '#c0a988', 'sea:#10161f': '#b79f7f', 'sea:#1d2736': '#a88e6c' } },
+    // the water is nine night-blue bands; by day they climb from a warm mid-grey at the horizon to a lighter one in front
+    barge: { map: { 'water:#0a0e13': '#aa9270', 'water:#0b0f15': '#ae9674', 'water:#0c1117': '#b29a78', 'water:#0d1219': '#b79f7d', 'water:#0e131b': '#bba381', 'water:#0f151d': '#bfa785', 'water:#10161f': '#c3ab89', 'water:#161e2b': '#c9b190', 'water:#1a2331': '#cfb897' } },
+    'hollow-queue': { map: { '#090a0f': '#a58c6c', '#5d4d3c': '#bba487' } },
+    facade: { map: { '#06080c': '#6b4f33' } },
+    reach: { map: { '#303c4e': '#b99d7d', '#262e3a': '#a88c6c', '#263241': '#9b7f5f', '#333235': '#a88c6c', '#463720': '#a98458', '#584021': '#bb9565', '#13141a': '#5e4630', '#05070a': '#4a3826' } },
+  };
+  const paintNode = (node, figure, layer) => (isDay() ? dayify(node, DAY_TUNE[figure], layer) : node);
+
   /* a plate is a stack of HTML layers, each holding one SVG, so any layer can be wiped, lifted or slid */
   function plate(figure, w, h) {
     // The story passes its short art height at every width. On a laptop
     // the plate fills the viewport; matching that viewBox avoids a slice
-    // through both ends of the painting. The preview already passes it.
+    // through both ends of the painting. A caller that already passes the full viewport size is not changed.
     if (w >= 760 && w === root.innerWidth) h = Math.max(h, root.innerHeight);
     // An opening id that is not registered is a mistake in the page, not a reason to paint something else.
     if (!SCENES[figure] && /^opening/.test(figure)) throw new Error('no scene named ' + figure);
@@ -665,7 +762,7 @@
     sc.layers.forEach((l) => {
       const d = document.createElement('div');
       d.className = 'pl pl-' + l.cls.split(' ').join(' pl-');
-      d.appendChild(parse(wrapSvg(w, h, l.inner)));
+      d.appendChild(paintNode(parse(wrapSvg(w, h, l.inner)), figure, l.cls.split(' ')[0]));
       box.appendChild(d);
     });
     box.dataset.w = String(Math.round(w));
@@ -721,7 +818,7 @@
   function bandEl(variant, w, h, stage) {
     const d = document.createElement('div');
     d.className = 'band-art';
-    d.appendChild(parse(wrapSvg(w, h, band(variant, w, h, stage))));
+    d.appendChild(paintNode(parse(wrapSvg(w, h, band(variant, w, h, stage))), 'band'));
     return d;
   }
 
@@ -753,7 +850,8 @@
     return s;
   }
   function pictureSvg(cls) {
-    return `<svg xmlns="${NS}" viewBox="0 0 640 640" preserveAspectRatio="xMidYMid slice" class="${cls || ''}" aria-hidden="true" focusable="false">${pictureInner()}</svg>`;
+    const str = `<svg xmlns="${NS}" viewBox="0 0 640 640" preserveAspectRatio="xMidYMid slice" class="${cls || ''}" aria-hidden="true" focusable="false">${pictureInner()}</svg>`;
+    return isDay() ? new XMLSerializer().serializeToString(paintNode(parse(str), 'picture')) : str;
   }
 
   /* ---------- the proof of tile one: what a printer pulls before any ink ---------- */
@@ -843,7 +941,8 @@
     return `<svg xmlns="${NS}" viewBox="0 0 640 640" class="mz-proof-svg proof-svg" aria-hidden="true" focusable="false"><g transform="translate(${TILE.col * TILE.s} ${TILE.row * TILE.s})">${proofGroup()}</g></svg>`;
   }
 
-  const kit = { C, NS, F, rnd, unit, rect, circ, ell, fillP, strokeP, pts, lerp, NIGHT, skyBands, glow, sunDiscs, streaks, stars, birds, ridge, fillRidge, rims, strata, pylon, wire, figDark, figLit, shadow, roadModel };
+  /* what the scene files may use. Nothing here is read once and kept: isDay() and the day getters look at the page every time. */
+  const kit = { C, NS, F, rnd, unit, rect, circ, ell, fillP, strokeP, pts, lerp, NIGHT, isDay, INK, DAY_PAPER, get sun() { return isDay() ? DAY_SUN : null; }, dayNative: (c) => { DAY_NATIVE.add(c.toLowerCase()); return c; }, skyBands, glow, sunDiscs, streaks, stars, birds, ridge, fillRidge, rims, strata, pylon, wire, figDark, figLit, shadow, roadModel };
   Object.assign(kit, { farBanks, quietBank });
-  root.Scenes = { plate, bandEl, pictureSvg, lineworkSvg, proofSvg, gridSvg, mosaicProofSvg, PIC, TILE, parse, unit, C, kit, register, enterFor: (id) => ENTER[id] || null, ids: () => Object.keys(SCENES) };
+  root.Scenes = { isDay, dayColor, plate, bandEl, pictureSvg, lineworkSvg, proofSvg, gridSvg, mosaicProofSvg, PIC, TILE, parse, unit, C, kit, register, enterFor: (id) => ENTER[id] || null, ids: () => Object.keys(SCENES) };
 })(window);

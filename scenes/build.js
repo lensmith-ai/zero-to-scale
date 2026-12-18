@@ -83,7 +83,7 @@
     let water = rect(0, hy, w, h - hy, C.n2);
     for (let i = 0; i < 11; i += 1) {
       const t = i / 11, yy = hy + (h - hy) * t ** 1.6;
-      water += rect(0, yy, w, (h - hy) * (((i + 1) / 11) ** 1.6 - t ** 1.6) + .5, [C.n2, C.n1, C.n2, C.n1, C.n2, C.n1, C.n1, C.ground, C.n1, C.ground, C.ground][i]);
+      water += rect(0, yy, w, (h - hy) * (((i + 1) / 11) ** 1.6 - t ** 1.6) + .5, [C.n2, C.n1, C.n2, C.n1, C.n2, C.n1, C.n1, '#0b0e13', C.n1, '#0b0e13', '#0b0e13'][i]);
     }
     let waves = '';
     for (let i = 0; i < (wide ? 126 : 68); i += 1) {
