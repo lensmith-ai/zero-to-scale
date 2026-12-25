@@ -257,7 +257,7 @@
     attrs(frame, {
       src: `${EMBED}${id}?start=${seconds}&autoplay=1&rel=0`,
       title,
-      allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
+      allow: 'autoplay; encrypted-media; picture-in-picture',
       allowfullscreen: '',
       referrerpolicy: 'strict-origin-when-cross-origin',
     });
