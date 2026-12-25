@@ -12,6 +12,9 @@ No third-party code, fonts or images are included. The drawing engine in
 It does not cover the quoted words, wherever they appear: in `data/full.json`,
 on the app's screens, and in the one example in `README.md`. The terms below apply to those words in every place.
 
+The episode titles in `data/full.json` are the podcast's own words too, and are not
+under the MIT licence.
+
 ## Where the quoted words come from
 
 The quotes are short passages taken from the machine-made transcripts of
