@@ -106,7 +106,7 @@ The page fetches only its own files, until you tap "Play at ..." on a source pan
 ## Credit and licence
 
 - The quoted words belong to the people who said them. They come from the machine-made transcripts of [The Growth Podcast with Aakash Gupta](https://www.news.aakashg.com), published at https://github.com/aakashg/growth-podcast-transcripts under their own terms. The app credits the podcast, with that link, on its first and last screens, in its menu and on every pane that shows a quote, and every claim links to its moment in the YouTube video. This repository holds no transcript file, only short excerpts.
-- Code and drawings: MIT, Copyright (c) 2026 Arya Murthi, see `LICENSE`. The quoted words are not MIT, wherever they appear (the data file, the app's screens, the screenshot above): see `NOTICE.md` for the transcripts' terms and where this repository meets each.
+- Code and drawings: MIT, Copyright (c) 2026 Arya Murthi, see `LICENSE`. The quoted words are not MIT, wherever they appear (the data file, the app's screens, the JSON example above): see `NOTICE.md` for the transcripts' terms and where this repository meets each.
 
 ## Maintenance
 
