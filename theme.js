@@ -40,6 +40,8 @@
     apply(true);
   }
   apply(false);
+  // A deep link (?step=N, N above 0) opens no landing, so the first view that index.html carries is hidden for it (style.css, html[data-deep]).
+  try { if (/[?&]step=0*[1-9]/.test(location.search)) d.setAttribute('data-deep', ''); } catch (_) { }
   window.zsTheme = { choice: choice, effective: effective, set: set };
   var follow = function () { if (choice() === 'system') apply(true); };
   if (mq) { if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow); }

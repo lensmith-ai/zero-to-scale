@@ -72,6 +72,13 @@
     node.addEventListener('click', action);
     return node;
   };
+  // The arrow on the buttons that walk the story: it points right on the way forward and left on the way back.
+  const arrowed = (node, back) => {
+    const arrow = S.parse('<svg xmlns="http://www.w3.org/2000/svg" class="walk-arrow" viewBox="0 0 20 14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2.2"><path class="walk-shaft" d="M1 7H18"/><path class="walk-head" d="M12 1L18 7L12 13"/></g></svg>');
+    node.classList.add('walk', back ? 'walk-back' : 'walk-on');
+    if (back) node.prepend(arrow); else node.appendChild(arrow);
+    return node;
+  };
   // The primary amber button's one moment: the block doubles. At rest the button is the plain amber block it always was. When it is pressed (finger
   // down, Enter or Space down) a second block of the same size comes out from behind it and settles a step down and to the right (style.css, .filled::after).
   // The press is the authored moment, so it is under way before the click and the next screen never waits for it. The state is held for a moment after the
@@ -144,7 +151,7 @@
   // Who is named on a quotation. A source whose speaker could not be settled says so and names only the episode's guest; it never shows a name as the speaker.
   const speakerOf = (claim) => {
     const source = claim.source || {};
-    return source.attribution === 'unverified' ? `Speaker not verified. From the episode with ${source.episode_guest}.` : (source.speaker || claim.speaker || '');
+    return source.attribution === 'unverified' ? `We did not check the speaker. From the episode with ${source.episode_guest}.` : (source.speaker || claim.speaker || '');
   };
   function claimArt(entry, cls) {
     const frame = attrs(el('div', cls), { 'aria-hidden': 'true' });
@@ -168,17 +175,31 @@
     current = Number.isInteger(target) && target >= 0 && target < steps.length ? target : 0;
   }
 
-  // The step is written with replaceState (walking Back and Next does not fill the browser history); a ?theme override stays between steps.
-  // The state carries the step so the browser's Back can return to it. Layers (menu, question, source pane) push their own entries, see pushLayer.
-  function writeAddress() {
+  // The address and the browser's history. Opening a stage is a place in the walk, so it is a history entry (pushState): the browser's Back walks back
+  // through the stages a visitor opened. A move inside a stage (its opening, three claims, the five questions) rewrites the entry it is on (replaceState),
+  // so Back does not walk every card. A jump made from the menu or a question takes over the entry of that layer (the layer is gone; one Back must not
+  // bring it back). A ?theme override stays between steps. The state carries the step so the browser's Back can return to it. Layers (menu, question,
+  // source pane) push their own entries, see pushLayer.
+  const stageKey = (i) => { const info = stepInfo(i); return info.kind === 'landing' || info.kind === 'end' ? info.kind : String(info.si); };
+  function writeAddress(push) {
     const theme = new URLSearchParams(location.search).get('theme');
-    history.replaceState({ step: current }, '', `${location.pathname}?step=${current}${theme ? `&theme=${encodeURIComponent(theme)}` : ''}`);
+    history[push ? 'pushState' : 'replaceState']({ step: current }, '', `${location.pathname}?step=${current}${theme ? `&theme=${encodeURIComponent(theme)}` : ''}`);
   }
 
   function creditFoot() {
     const foot = el('footer', 'credit-foot');
     const transcript = anchor(`Transcripts: ${data.credit.name}`, '', data.credit.url, true);
     add(foot, transcript, el('div', '', data.credit.machine), el('div', '', data.credit.independent));
+    return foot;
+  }
+
+  // The landing keeps the licence credit and the not-tied line in one line of small print.
+  function landingFoot() {
+    const foot = el('footer', 'credit-foot');
+    const line = el('div', '');
+    add(line, document.createTextNode('From '), anchor(data.credit.name, '', data.credit.url, true),
+      document.createTextNode('. Machine transcripts. Not tied to the podcast or its guests.'));
+    add(foot, line);
     return foot;
   }
 
@@ -264,14 +285,18 @@
       return block;
     }
     const stage = el('div', 'player-stage');
+    // A plain link to this claim's own episode at its minute, beside Play. It is only an address: nothing is asked of the video site until a tap.
+    const episodeLink = anchor(`Episode at ${when}, on YouTube`, 'source-fallback source-episode-link', source.watch_url, true);
     const start = btn('', 'player-start', () => {
       mountFrame(stage, id, seconds, `Video of ${source.episode || 'the conversation'}, from ${when}`);
+      episodeLink.remove(); // the same address comes back as "Open on YouTube" under the frame
       const link = fallback();
       if (link.tagName === 'A') block.appendChild(link);
     });
     add(start, el('span', 'player-mark'), el('span', 'player-label', `Play at ${when}`));
     stage.appendChild(start);
     block.appendChild(stage);
+    if (episodeLink.tagName === 'A') block.appendChild(episodeLink);
     return block;
   }
 
@@ -300,10 +325,10 @@
     add(body,
       el('p', 'source-meta source-where', whereFrom(spec)),
       el('p', 'source-meta source-speaker', `${speakerOf(entry.claim)}${source.role && source.attribution !== 'unverified' ? `, ${source.role}` : ''}`),
-      source.attribution === 'inferred' ? el('p', 'source-meta source-inferred', 'Attribution inferred from the transcript\u2019s context. Audio not checked.') : null,
+      source.attribution === 'inferred' ? el('p', 'source-meta source-inferred', 'We guessed who said this from the words around it. We did not check the audio.') : null,
       el('p', 'source-meta source-episode', source.episode || ''),
       // The upstream terms ask for the credit and its link wherever the quoted words are shown.
-      add(el('p', 'source-meta source-credit'), anchor(`Transcript: ${data.credit.name}`, '', data.credit.url, true)),
+      add(el('p', 'source-meta source-credit'), anchor(`Podcast site: ${data.credit.name}`, '', data.credit.url, true)),
       playerBlock(source),
       quote,
       el('p', 'source-machine', data.credit.machine));
@@ -319,12 +344,11 @@
     const copy = el('div', 'story-copy landing-copy');
     add(copy,
       el('h1', 'focus-target', data.title),
-      el('p', 'intro', 'Start small. Ship before you are ready. Know your first users by name. Then double, and double again.'),
-      el('p', 'body-copy', 'That is the belief running through 150+ episodes with product leaders at Zapier, OpenAI, Google and more. Walk it stage by stage. Every line opens onto the words behind it.'),
-      el('p', 'model-note', data.credit.model),
-      doubled(btn('Begin with the idea', 'filled', () => go(1))),
+      el('p', 'intro', 'Start small. Ship before you are ready. Then double, and double again.'),
+      el('p', 'body-copy', 'Lessons from 150+ episodes of The Growth Podcast.'),
+      doubled(arrowed(btn('Begin with the idea', 'filled', () => go(1)))),
       curve(-1),
-      creditFoot());
+      landingFoot());
     add(screen, copy);
     return screen;
   }
@@ -413,11 +437,11 @@
     const copy = el('div', 'story-copy end-copy');
     add(copy,
       el('h1', 'focus-target', data.title),
-      el('p', 'end-line', `${data.counts.claims} claims from ${data.counts.conversations_cited} conversations, selected from ${data.counts.archive_transcripts} transcripts. ${data.counts.stages} stages.`),
+      el('p', 'end-line', `${data.counts.claims} claims from ${data.counts.conversations_cited} conversations. We chose them from ${data.counts.archive_transcripts} transcripts. ${data.counts.stages} stages.`),
       curve(data.stages.length - 1),
       doubled(btn('Start again', 'filled', () => go(0))));
     const quiet = el('div', 'end-actions');
-    add(quiet, btn('Back', 'quiet', () => go(current - 1)), libraryLink('quiet link-button', 'Back to the library'));
+    add(quiet, arrowed(btn('Back', 'quiet', () => go(current - 1)), true), libraryLink('quiet link-button', 'Back to the library'));
     if (data.links && data.links.about) quiet.appendChild(anchor(data.links.about.label, 'quiet link-button', data.links.about.url));
     add(copy, quiet, creditFoot());
     add(screen, copy);
@@ -506,6 +530,8 @@
 
   // The bar at the bottom is the walk. Back and Next are always the previous and the next step. Between them, on a card and on the questions list,
   // is the stage you are in and where in it, and it is a button: it goes up to that stage's opening.
+  let hints = 0;
+  const KEY_HINT = 'Tip: the left and right arrow keys also move between steps.';
   function controls(info) {
     const navigation = attrs(el('nav', 'controls'), { 'aria-label': 'Story' });
     let middle = el('span', 'nav-spacer');
@@ -516,10 +542,16 @@
       add(middle, el('b', '', stage.name), el('span', '', ` \u00b7 ${where}`));
       middle.setAttribute('aria-label', `${stage.name}, ${info.kind === 'card' ? `claim ${where}` : 'five questions'}. Up to the opening of ${stage.name}`);
     }
+    // The arrow keys already move between steps; the group says so once, to people on the keyboard: shown while focus is inside it (:focus-visible),
+    // and read out as the group's description. A span, so it adds no stop.
+    hints += 1;
+    const hint = attrs(el('span', 'key-hint', KEY_HINT), { id: `key-hint-${hints}` });
+    navigation.setAttribute('aria-describedby', hint.id);
+    add(navigation, hint);
     add(navigation,
-      btn('Back', 'quiet', () => go(current - 1)),
+      arrowed(btn('Back', 'quiet', () => go(current - 1)), true),
       middle,
-      doubled(btn('Next', 'filled next-button', () => go(current + 1))));
+      doubled(arrowed(btn('Next', 'filled next-button', () => go(current + 1)))));
     return navigation;
   }
 
@@ -692,8 +724,9 @@
     if (leavingMenu) leavingMenu.remove();
     menuOpen = false;
     questionOpen = null;
+    const opensStage = stageKey(current) !== stageKey(target) && !layerNow();
     current = target;
-    writeAddress();
+    writeAddress(opensStage);
     const screen = render(undefined, left);
     if (screen && !calm()) reveal(screen);
     if (leavingMenu) carryOut(leavingMenu);
@@ -1036,7 +1069,8 @@
   }
   document.addEventListener('zero-to-scale-theme', repaint);
 
-  app.replaceChildren(attrs(el('p', 'error-copy', 'Opening the story…'), { role: 'status' }));
+  // The landing is already on the page as plain HTML (index.html, the first view); only a deep link, which hides it, shows the waiting line.
+  if (document.documentElement.hasAttribute('data-deep')) app.replaceChildren(attrs(el('p', 'error-copy', 'Opening the story…'), { role: 'status' }));
   fetch('data/full.json')
     .then((response) => {
       if (!response.ok) throw new Error('Story data could not load.');
