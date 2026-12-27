@@ -40,6 +40,14 @@
     apply(true);
   }
   apply(false);
+  // A script that does not load, or breaks before the story starts, must not leave "Opening the story…" up for ever.
+  window.addEventListener('error', function (e) {
+    var broke = (e.target && e.target.tagName === 'SCRIPT') || e.error;
+    var line = broke && document.querySelector('#app .deep-wait');
+    if (!line) return;
+    line.textContent = 'The story could not open. Refresh to try again.';
+    line.setAttribute('role', 'alert');
+  }, true);
   // A deep link (?step=N, N above 0) opens no landing, so the first view that index.html carries is hidden for it (style.css, html[data-deep]).
   try { if (/[?&]step=0*[1-9]/.test(location.search)) d.setAttribute('data-deep', ''); } catch (_) { }
   window.zsTheme = { choice: choice, effective: effective, set: set };
