@@ -1,6 +1,8 @@
 // Run: node tools/check-broken.mjs
-// Checks that a failed script ends in words, not in an endless "Opening the story…".
-import { readFileSync } from 'node:fs';
+// Checks that bad files end in words, not in a stack trace or an endless "Opening the story…".
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -19,4 +21,16 @@ vm.runInNewContext(readFileSync(join(root, 'theme.js'), 'utf8'), { window, docum
 listeners.filter(([type]) => type === 'error').forEach(([, fn]) => fn({ target: { tagName: 'SCRIPT' } }));
 check('a script that does not load ends in "could not open"', /could not open/.test(line.textContent) && line.role === 'alert');
 
+// 2. the data check refuses a data file that holds only null
+const tmp = mkdtempSync(join(tmpdir(), 'zts-broken-'));
+try {
+  mkdirSync(join(tmp, 'tools'));
+  mkdirSync(join(tmp, 'data'));
+  copyFileSync(join(root, 'tools', 'check-data.mjs'), join(tmp, 'tools', 'check-data.mjs'));
+  writeFileSync(join(tmp, 'data', 'full.json'), 'null');
+  const run = spawnSync(process.execPath, [join(tmp, 'tools', 'check-data.mjs')], { encoding: 'utf8' });
+  check('null data is refused without a stack trace', run.status === 1 && /^FAIL: /m.test(run.stderr) && !/\n\s+at /.test(run.stderr));
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+}
 process.exit(failed ? 1 : 0);

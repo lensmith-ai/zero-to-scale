@@ -30,6 +30,10 @@ const claims = new Map(); // id -> every place the claim appears
 const note = (where, what) => problems.push(`${where}: ${what}`);
 const text = (value) => typeof value === 'string' && value.trim() !== '';
 
+if (data === null || typeof data !== 'object') {
+  console.error('FAIL: data/full.json does not hold a JSON object');
+  process.exit(1);
+}
 const stages = Array.isArray(data.stages) ? data.stages : [];
 if (!stages.length) note('stages', 'missing or empty');
 
