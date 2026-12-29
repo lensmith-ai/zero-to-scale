@@ -93,7 +93,7 @@ It looks for every passage and cited span in the file of its episode (whitespace
 
 ## Use other material
 
-Replacing `data/full.json` is not enough to make this app about something else. The first screen's words, the "lensmith" name and icon in the top bar, the first screen's copy in `index.html`, the button texts, the layout for exactly seven stages and the drawings are in the code. [docs/data-format.md](docs/data-format.md) lists what is where and what you would change.
+Replacing `data/full.json` is not enough to make this app about something else. The first screen's words, the first screen's copy in `index.html`, the button texts, the layout for exactly seven stages and the drawings are in the code. [docs/data-format.md](docs/data-format.md) lists what is where and what you would change.
 
 ## How it is built
 

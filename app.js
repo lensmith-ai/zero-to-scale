@@ -402,7 +402,7 @@
     add(actions, btn('Read the source', 'source-action', (event) => toggleSource({ type: 'card', si, ci }, event.currentTarget)));
     const mark = emblem(si, ci + 2);
     mark.classList.add('emblem-chip');
-    // The stage emblem sits in the text block, on a phone too: the top bar now carries the wordmark and the way back to the library.
+    // The stage emblem sits in the text block, on a phone too: the top bar carries the app's name and Menu.
     add(copy,
       mark,
       el('h1', 'claim-lead focus-target', card.text.slice(0, card.lead)),
@@ -441,7 +441,7 @@
       curve(data.stages.length - 1),
       doubled(btn('Start again', 'filled', () => go(0))));
     const quiet = el('div', 'end-actions');
-    add(quiet, arrowed(btn('Back', 'quiet', () => go(current - 1)), true), libraryLink('quiet link-button', 'Back to the library'));
+    add(quiet, arrowed(btn('Back', 'quiet', () => go(current - 1)), true));
     if (data.links && data.links.about) quiet.appendChild(anchor(data.links.about.label, 'quiet link-button', data.links.about.url));
     add(copy, quiet, creditFoot());
     add(screen, copy);
@@ -500,7 +500,7 @@
   }
 
   // The menu's last line says what did the checking and links to it. The address is in the data (links.claim_seal), so a copy of the app elsewhere
-  // can point at another page; without the entry the name is plain text. Same tab, like the wordmark and the library link.
+  // can point at another page; without the entry the name is plain text. It opens in the same tab.
   function checkLine() {
     const line = el('p', 'check-line');
     const seal = data.links && data.links.claim_seal;
@@ -555,26 +555,16 @@
     return navigation;
   }
 
-  // The top bar is for leaving: the wordmark (home), the way back to the library, and Menu. Every screen and every layer has one.
-  // The wordmark is the house one: the Lensmith icon in front of the word. The drawing's two
-  // inner names are made unique here, because a screen and its layers each carry a top bar and a page may not repeat an id.
-  const WORDMARK_ICON = '<svg class="wm-ic" viewBox="3 6.8 26 19.6" aria-hidden="true" focusable="false" fill="none"><g id="wm-d" transform="matrix(.8 .22 0 1 17.44 15.696)" stroke="#9a5a0c"><path d="M-4.12-4.24Q0-10.07 4.12-4.24" stroke-width="2.8" stroke-linecap="round"/><circle cx="-7.3" r="5.3" stroke-width="3.2"/><circle cx="7.3" r="5.3" stroke-width="3.2"/></g><use href="#wm-d" x="-.288" y=".141"/><use href="#wm-d" x="-.576" y=".282"/><use href="#wm-d" x="-.864" y=".422"/><use href="#wm-d" x="-1.152" y=".563"/><use href="#wm-d" x="-1.44" y=".704"/><g transform="matrix(.8 .22 0 1 16 16.4)" stroke-width="1.5"><circle cx="7.3" r="7.25" stroke="currentColor"/><circle cx="7.3" r="7.25" stroke="#000" stroke-opacity=".4"/></g><circle transform="matrix(.8 .22 0 1 15.827 16.484)" cx="7.3" r="7.25" stroke="currentColor" stroke-width=".95"/><use href="#wm-d" x="-1.728" y=".845"/><use href="#wm-d" x="-2.016" y=".986"/><use href="#wm-d" x="-2.304" y="1.126"/><use href="#wm-d" x="-2.592" y="1.267"/><g transform="matrix(.8 .22 0 1 14.56 17.104)"><circle cx="-7.3" r="5.3" fill="#223044"/><circle cx="7.3" r="5.3" fill="#223044"/><g stroke="#ffb020"><path d="M-4.12-4.24Q0-10.07 4.12-4.24" stroke-width="2.8" stroke-linecap="round"/><circle cx="-7.3" r="5.3" stroke-width="3.2"/><circle cx="7.3" r="5.3" stroke-width="3.2"/></g><g stroke="#eef0f3" stroke-opacity=".9" stroke-width="1.2" stroke-linecap="round"><path d="M-9.95-.64A2.76 2.76 0 0 1-7.41-2.76"/><path d="M4.65-.64A2.76 2.76 0 0 1 7.19-2.76"/></g></g><g stroke-linecap="round" stroke-linejoin="round"><path d="M27.48 17.66L22.87 19.91L20.81 20.02" stroke="currentColor" stroke-width="1.85"/><path d="M27.48 17.66L22.87 19.91L20.81 20.02" stroke="#000" stroke-opacity=".4" stroke-width="1.85"/><path d="M27.48 17.66L22.87 19.91L20.81 20.02" stroke="currentColor" stroke-width=".95"/></g><circle cx="27.48" cy="17.66" r="1" fill="currentColor" stroke="currentColor" stroke-width=".45"/><circle cx="27.48" cy="17.66" r="1" stroke="#000" stroke-opacity=".4" stroke-width=".45"/><circle cx="22.87" cy="19.91" r=".76" fill="currentColor"/><g stroke="currentColor"><g id="wm-b"><circle transform="matrix(.8 .22 0 1 11.824 18.442)" cx="8.6" cy="-.3" r="3.3"/><circle transform="matrix(.8 .22 0 1 11.608 18.547)" cx="8.6" cy="-.3" r="3.3"/><circle transform="matrix(.8 .22 0 1 11.392 18.653)" cx="8.6" cy="-.3" r="3.3"/></g></g><use href="#wm-b" stroke="#000" opacity=".4"/><g transform="matrix(.8 .22 0 1 11.392 18.653)"><circle cx="8.6" cy="-.3" r="3.3" fill="#2f4a6c" fill-opacity=".86"/><circle cx="8.6" cy="-.3" r="3.3" stroke="currentColor"/><path d="M6.95-.56A1.81 1.81 0 0 1 8.44-2.02" stroke="#eef0f3" stroke-width=".7" stroke-linecap="round"/></g></svg>';
-  let wordmarks = 0;
-  function wordmarkIcon() {
-    wordmarks += 1;
-    const drawing = WORDMARK_ICON.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('wm-d', `wm-d${wordmarks}`).replaceAll('wm-b', `wm-b${wordmarks}`);
-    return S.parse(drawing);
-  }
+  // The top bar holds the app's own name, as plain text that leads to the first screen, and Menu. Every screen and every layer has one.
+  // Put your own name or mark here: it is one line of text, and nothing else in the app depends on it.
   function mast() {
-    const word = data.links && data.links.home ? anchor('', 'mast', data.links.home.url) : el('div', 'mast');
-    return add(word, wordmarkIcon(), document.createTextNode('lensmith'));
-  }
-  function libraryLink(cls = 'library-link', label = 'Library') {
-    const lib = (data.links && data.links.library) || { url: 'https://lensmith.ai/library/' };
-    const link = anchor('', cls, lib.url, false);
-    if (cls === 'library-link') add(link, el('i', 'chev chev-left'), el('span', '', label));
-    else link.textContent = label;
-    return link;
+    const word = anchor(data.title, 'mast', './');
+    word.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;   // a new tab or window stays the browser's own business
+      event.preventDefault();
+      if (menuOpen && current === 0) menu(false); else go(0);
+    });
+    return word;
   }
   function menuButton() {
     const button = btn('Menu', 'menu-button', (event) => menu(!menuOpen, event.currentTarget));
@@ -583,7 +573,7 @@
   }
   function topbar(right) {
     const bar = el('div', 'topbar');
-    add(bar, add(el('div', 'topbar-left'), mast(), libraryLink()), right);
+    add(bar, add(el('div', 'topbar-left'), mast()), right);
     return bar;
   }
 
@@ -624,7 +614,7 @@
     if (info.kind === 'landing') mountArt(screen, 'landing', ART_FLOOR, true);
     else if (info.kind === 'stage') mountArt(screen, data.stages[info.si].id, ART_FLOOR_OPENING);
     else if (info.kind === 'end') mountArt(screen, END_SCENE, ART_FLOOR, true);
-    // The top bar comes first in the page order, so Tab reaches the wordmark and the way back to the library before the screen's own content.
+    // The top bar comes first in the page order, so Tab reaches the app's name and Menu before the screen's own content.
     const [bar, ...rest] = shell(info);
     app.insertBefore(bar, screen);
     rest.forEach((node) => app.appendChild(node));

@@ -15,6 +15,9 @@ on the app's screens, and in the one example in `README.md`. The terms below app
 The episode titles in `data/full.json` are the podcast's own words too, and are not
 under the MIT licence.
 
+The name Lensmith and the Lensmith logo are not under the MIT licence either. They are
+not part of this repository any more; earlier versions showed them in the top bar.
+
 ## Where the quoted words come from
 
 The quotes are short passages taken from the machine-made transcripts of
