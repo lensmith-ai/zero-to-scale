@@ -9,7 +9,7 @@ No third-party code, fonts or images are included. The drawing engine in
 `scene.js` is a slightly changed copy of the one in Code-drawn scenes
 (https://github.com/lensmith-ai/skills), by the same author, also MIT.
 
-It does not cover the quoted words, wherever they appear: in `data/full.json`,
+It does not cover the quoted words, wherever they appear: in `data/full.json` and its copy `data/full.js`,
 on the app's screens, and in the one example in `README.md`. The terms below apply to those words in every place.
 
 The episode titles in `data/full.json` are the podcast's own words too, and are not

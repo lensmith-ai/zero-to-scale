@@ -8,13 +8,30 @@ The one-line claims were written by Claude, a language model, from passages of t
 
 ## Run it
 
-You need Python 3 and a web browser. The app is a folder of static files: nothing to install, nothing to build. Clone or download this repository, then, from the folder that holds this file:
+**The easy way, on any computer:** press the green Code button on GitHub, then Download ZIP. Unzip it and double-click `index.html`. Nothing to install. Opened like this, a source pane shows a link to the moment on YouTube in place of the built-in player.
+
+**With a local server** (the player works too). Nothing to build; you need Python 3.
+
+Mac or Linux, in a terminal:
 
 ```sh
+curl -L https://github.com/lensmith-ai/zero-to-scale/archive/refs/heads/main.tar.gz | tar xz
+cd zero-to-scale-main
 python3 -m http.server 8000 --bind 127.0.0.1   # leave this running
 ```
 
-Open http://127.0.0.1:8000/ and tap "Begin with the idea". Any other static file server works too.
+Windows, in PowerShell:
+
+```powershell
+curl.exe -L -o zts.zip https://github.com/lensmith-ai/zero-to-scale/archive/refs/heads/main.zip
+tar -xf zts.zip
+cd zero-to-scale-main
+py -m http.server 8000 --bind 127.0.0.1
+```
+
+Then open http://127.0.0.1:8000/ and tap "Begin with the idea". `git clone` and any other static file server work too.
+
+**On the web:** it is a folder of static files. Put it on any static host, also in a subfolder.
 
 ## What is in the data
 
@@ -64,6 +81,8 @@ You need Node.
 ```sh
 node tools/check-data.mjs
 ```
+
+(After a change to `data/full.json`, run `node tools/make-offline.mjs`: it writes the same data as `data/full.js`, which the double-click uses.)
 
 It prints the counts and fails unless every claim has its passage, cited words, episode and a video link whose time equals its `seconds`; every claim's cited words are found, character for character, in its passage; every speaker looks like a person's name (or is `unverified`); and the counts in the file agree with the file. On the shipped data it prints `cited words found in their passage: 132 of 132 claims, character for character (150 distinct passages)` and `OK`.
 

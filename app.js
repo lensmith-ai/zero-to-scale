@@ -279,8 +279,9 @@
     const seconds = startSecond(source.seconds);
     const when = source.timestamp || fmtTime(source.seconds);
     const fallback = () => anchor('Open on YouTube', 'source-fallback', source.watch_url || '#', true);
-    if (id === null) {
-      const link = fallback();
+    // Without a web address (a double-clicked index.html) YouTube's player refuses to run inside the page: the link to the moment stays.
+    if (id === null || location.protocol === 'file:') {
+      const link = id === null ? fallback() : anchor(`Episode at ${when}, on YouTube`, 'source-fallback', source.watch_url, true);
       if (link.tagName === 'A') block.appendChild(link);
       return block;
     }
@@ -1061,11 +1062,21 @@
 
   // The landing is already on the page as plain HTML (index.html, the first view); only a deep link, which hides it, shows the waiting line.
   if (document.documentElement.hasAttribute('data-deep')) app.replaceChildren(attrs(el('p', 'error-copy', 'Opening the story…'), { role: 'status' }));
-  fetch('data/full.json')
-    .then((response) => {
+  // Opened by a double-click there is no server, and a browser then refuses to fetch: the same data comes in as a script instead (tools/make-offline.mjs).
+  const offline = location.protocol === 'file:';
+  const story = () => (offline
+    ? new Promise((done, fail) => {
+      const script = document.createElement('script');
+      script.src = 'data/full.js';
+      script.onload = () => (window.ZERO_TO_SCALE_DATA ? done(window.ZERO_TO_SCALE_DATA) : fail(new Error('Story data could not load.')));
+      script.onerror = () => fail(new Error('Story data could not load.'));
+      document.head.appendChild(script);
+    })
+    : fetch('data/full.json').then((response) => {
       if (!response.ok) throw new Error('Story data could not load.');
       return response.json();
-    })
+    }));
+  story()
     .then((loaded) => {
       data = loaded;
       makeSteps();
