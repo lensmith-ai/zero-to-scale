@@ -1,8 +1,20 @@
 # Zero to scale
 
-Zero to scale is a small web app that tells the story of building a company in seven stages, with 132 one-line claims from [The Growth Podcast with Aakash Gupta](https://www.news.aakashg.com). Every claim opens onto the exact words it rests on and a link to the moment in the video.
-
 ![The opening screen on a laptop and on a phone](docs/screens.jpg)
+
+```sh
+git clone https://github.com/lensmith-ai/zero-to-scale && python3 zero-to-scale/start.py
+```
+
+On Windows (Command Prompt):
+
+```
+git clone https://github.com/lensmith-ai/zero-to-scale && py zero-to-scale\start.py
+```
+
+You need Git and Python 3.10 or newer, and nothing else. It opens the app. It serves only 127.0.0.1 on a free port, prints the address and opens your browser. Ctrl+C stops it.
+
+Zero to scale is a small web app that tells the story of building a company in seven stages, with 132 one-line claims from [The Growth Podcast with Aakash Gupta](https://www.news.aakashg.com). Every claim opens onto the exact words it rests on and a link to the moment in the video.
 
 The one-line claims were written by Claude, a language model, from passages of the transcripts, and each claim carries the exact words it rests on (`span`). Machine transcript. Check the audio before quoting. Independent project: not affiliated with or endorsed by the podcast, its host or its guests.
 
@@ -32,6 +44,8 @@ py -m http.server 8000 --bind 127.0.0.1
 Then open http://127.0.0.1:8000/ and tap "Begin with the idea". `git clone` and any other static file server work too.
 
 **On the web:** it is a folder of static files. Put it on any static host, also in a subfolder.
+
+Related work by the same author: [Claim Seal and Code-drawn scenes](https://github.com/lensmith-ai).
 
 ## What is in the data
 
@@ -64,7 +78,7 @@ The file's keys, and what the app does and does not take from it, are in [docs/d
 
 ## How the claims were checked
 
-[Claim Seal](https://github.com/lensmith-ai/claim-seal) (MIT) was used when the data was built and plays no part while the app runs. It located the cited words in the passage and sealed the result. It made no model call of its own. 133 claims went in and 132 were kept, which is the "133 drafted, 132 kept, 1 dropped" in the app's menu. The sealed result is not in this repository.
+Claim Seal (MIT) was used when the data was built and plays no part while the app runs. It located the cited words in the passage and sealed the result. It made no model call of its own. 133 claims went in and 132 were kept, which is the "133 drafted, 132 kept, 1 dropped" in the app's menu. The sealed result is not in this repository.
 
 Every claim has a button beside it ("Read the source", or "Explore" beside a claim in a list of questions) that opens its words underlined in the passage.
 
@@ -72,7 +86,7 @@ What the check does not cover: it shows that the words are in the passage, not t
 
 ## The drawings
 
-The drawing engine comes from Code-drawn scenes (https://github.com/lensmith-ai/skills, MIT, same author). The app runs a slightly changed copy of it, in `scene.js`. The pictures are drawn in your browser. No image model makes them.
+The drawing engine comes from Code-drawn scenes (MIT, same author). The app runs a slightly changed copy of it, in `scene.js`. The pictures are drawn in your browser. No image model makes them.
 
 ## Check the data
 
@@ -120,7 +134,7 @@ Plain static files: `index.html` (it holds the first screen as plain HTML with s
 
 ## What loads from other hosts
 
-The page fetches only its own files, until you tap "Play at ..." on a source pane. Then it adds one frame that loads `https://www.youtube-nocookie.com/embed/<video id>?start=<second>&autoplay=1&rel=0`; the player in that frame is YouTube's and runs under YouTube's own privacy practices, and it loads more from other YouTube and Google hosts (for example fonts.gstatic.com and www.google.com). The frame request sends this page's origin as the referrer and the ordinary connection data of any web request, such as your IP address. Links that leave the page (the credit link, "Episode at ..., on YouTube", "Open on YouTube", and the links to https://lensmith.ai/) request nothing until you tap them. The app's own code sets no cookies and has no analytics. It keeps two things in your browser: the step you are on, in the address (`?step=`; opening a stage adds an entry to the browser's history, so Back walks the stages), and the theme you chose in the menu, in local storage under `zero-to-scale-theme`.
+The page fetches only its own files, until you tap "Play at ..." on a source pane. Then it adds one frame that loads `https://www.youtube-nocookie.com/embed/<video id>?start=<second>&autoplay=1&rel=0`; the player in that frame is YouTube's and runs under YouTube's own privacy practices, and it loads more from other YouTube and Google hosts (for example fonts.gstatic.com and www.google.com). The frame request sends this page's origin as the referrer and the ordinary connection data of any web request, such as your IP address. Links that leave the page (the credit link, "Episode at ..., on YouTube", "Open on YouTube") request nothing until you tap them. The app's own code sets no cookies and has no analytics. It keeps two things in your browser: the step you are on, in the address (`?step=`; opening a stage adds an entry to the browser's history, so Back walks the stages), and the theme you chose in the menu, in local storage under `zero-to-scale-theme`.
 
 ## Credit and licence
 
